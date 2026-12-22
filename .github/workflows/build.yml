@@ -1,0 +1,35 @@
+name: Build Android APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.9'
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;34.0.0"
+      - name: Compile APK
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Verify APK signature
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk Contatore.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose Contatore.apk
+      - name: Publish APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: Contatore.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
